@@ -7,8 +7,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const constraintsInputsDiv = document.getElementById('constraintsInputs');
     
     const btnSolve = document.getElementById('btnSolve');
-    const resultsSection = document.getElementById('resultsSection');
-    const jsonResult = document.getElementById('jsonResult');
+    const loadingState = document.getElementById('loading-state');
+    const resultsSection = document.getElementById('results-section');
+    const resultsContent = document.getElementById('results-content');
 
     function renderInputs() {
         const numVars = parseInt(numVariablesInput.value) || 2;
@@ -99,6 +100,13 @@ document.addEventListener('DOMContentLoaded', () => {
             method: methodTypeSelect.value
         };
 
+        // Mostrar Loader
+        resultsSection.classList.add('hidden');
+        loadingState.classList.remove('hidden');
+        
+        // Desplazar hacia abajo suavemente para ver el loader
+        loadingState.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
         try {
             const response = await fetch('/api/solve', {
                 method: 'POST',
@@ -107,10 +115,117 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const data = await response.json();
             
-            resultsSection.classList.remove('hidden');
-            jsonResult.textContent = JSON.stringify(data, null, 2);
+            // Simular un pequeño retardo extra para apreciar la animación premium si la respuesta es muy rápida
+            setTimeout(() => {
+                loadingState.classList.add('hidden');
+                resultsSection.classList.remove('hidden');
+                
+                renderResults(data, payload.method);
+                
+                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 800);
+            
         } catch (error) {
+            loadingState.classList.add('hidden');
             alert('Error conectando con el backend: ' + error.message);
         }
     });
+
+    function renderResults(data, method) {
+        resultsContent.innerHTML = ''; // Limpiar resultados anteriores
+        
+        if (method === 'simplex' || method === 'two_phases') {
+            // Renderizar tabla Simplex mockeada para la demostración visual premium
+            renderSimplexTableMock(data);
+        } else {
+            // Renderizar Gráfico
+            resultsContent.innerHTML = `
+                <div style="text-align: center; padding: 2rem;">
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem;">Gráfica del Modelo</p>
+                    <div style="width: 100%; height: 300px; background: rgba(0,0,0,0.2); border: 1px dashed var(--border-glass); display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md);">
+                        <span style="color: var(--text-secondary);">[Área de renderizado de Chart.js / D3.js]</span>
+                    </div>
+                    <pre style="margin-top: 1rem; text-align: left;">${JSON.stringify(data, null, 2)}</pre>
+                </div>
+            `;
+        }
+    }
+
+    function renderSimplexTableMock(data) {
+        // Esta es una plantilla visual basada en la imagen de referencia para mostrar el potencial del diseño premium.
+        // En una implementación real, iteraría sobre data.iterations.
+        const mockHtml = `
+            <div class="iteration-card">
+                <div class="iteration-header">
+                    <span>> <strong>Iteración 3:</strong></span>
+                    <span>Entra: <span class="text-enter">x2</span></span>
+                    <span>Sale: <span class="text-leave">s2</span></span>
+                    <span>Pivote: <span class="text-pivot">4/3</span></span>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>V.B.</th>
+                                <th>x1</th>
+                                <th>x2</th>
+                                <th>s1</th>
+                                <th>s2</th>
+                                <th>s3</th>
+                                <th>s4</th>
+                                <th>Sol</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Z</td>
+                                <td>0</td>
+                                <td>-2/3</td>
+                                <td>5/6</td>
+                                <td>0</td>
+                                <td>0</td>
+                                <td>0</td>
+                                <td>20</td>
+                            </tr>
+                            <tr>
+                                <td>x1</td>
+                                <td>1</td>
+                                <td>2/3</td>
+                                <td>1/6</td>
+                                <td>0</td>
+                                <td>0</td>
+                                <td>0</td>
+                                <td>4</td>
+                            </tr>
+                            <tr class="row-leave">
+                                <td>s2</td>
+                                <td>0</td>
+                                <td class="cell-pivot">4/3</td>
+                                <td>-1/6</td>
+                                <td>1</td>
+                                <td>0</td>
+                                <td>0</td>
+                                <td>2</td>
+                            </tr>
+                            <tr>
+                                <td>s3</td>
+                                <td>0</td>
+                                <td class="col-enter">5/3</td>
+                                <td>1/6</td>
+                                <td>0</td>
+                                <td>1</td>
+                                <td>0</td>
+                                <td>5</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="padding: 1rem; text-align: center; color: var(--text-secondary);">
+                    <p style="font-size: 0.85rem; margin-bottom: 0.5rem;">Resultado real devuelto por el backend:</p>
+                    <pre style="text-align: left;">${JSON.stringify(data, null, 2)}</pre>
+                </div>
+            </div>
+        `;
+        resultsContent.innerHTML = mockHtml;
+    }
 });
