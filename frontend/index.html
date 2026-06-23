@@ -7,9 +7,53 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
+    <div class="container main-container">
         <h1>Calculadora de Programación Lineal</h1>
-        <p>¡Hola Mundo! El frontend está funcionando correctamente.</p>
+        
+        <div class="card">
+            <div class="config-grid">
+                <div class="input-group">
+                    <label for="numVariables">Variables (2-5):</label>
+                    <input type="number" id="numVariables" min="2" max="5" value="2">
+                </div>
+                <div class="input-group">
+                    <label for="numConstraints">Restricciones (1-10):</label>
+                    <input type="number" id="numConstraints" min="1" max="10" value="2">
+                </div>
+                <div class="input-group">
+                    <label for="objectiveType">Objetivo:</label>
+                    <select id="objectiveType">
+                        <option value="max">Maximizar</option>
+                        <option value="min">Minimizar</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label for="methodType">Método:</label>
+                    <select id="methodType">
+                        <option value="graphic">Gráfico</option>
+                        <option value="simplex">Simplex Estándar</option>
+                        <option value="two_phases">Dos Fases</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Función Objetivo (Z)</h2>
+            <div id="objectiveInputs" class="dynamic-row"></div>
+        </div>
+
+        <div class="card">
+            <h2>Restricciones</h2>
+            <div id="constraintsInputs"></div>
+        </div>
+
+        <button id="btnSolve" class="btn-primary">Resolver Problema</button>
+
+        <div id="resultsSection" class="card results-container hidden">
+            <h2>Resultados de Integración (Mock)</h2>
+            <pre id="jsonResult"></pre>
+        </div>
     </div>
     <script src="app.js"></script>
 </body>
