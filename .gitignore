@@ -1,0 +1,12 @@
+# Dependencias de Node / NestJS
+node_modules/
+dist/
+
+# Entornos virtuales y dependencias de Python
+backend-math/venv/
+__pycache__/
+*.pyc
+
+# Logs y SO
+*.log
+.DS_Store
