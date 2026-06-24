@@ -1,6 +1,7 @@
-import { Controller, Get, Post, Body } from '@nestjs/common';
+import { Controller, Get, Post, Body, HttpException, HttpStatus } from '@nestjs/common';
 import { AppService } from './app.service';
 import { LinearProgrammingDto } from './dto/linear-programming.dto';
+import axios from 'axios';
 
 @Controller('api')
 export class AppController {
@@ -12,13 +13,26 @@ export class AppController {
   }
 
   @Post('solve')
-  solveProblem(@Body() payload: LinearProgrammingDto) {
-    // Tarea 2: Mock response para comprobar flujo
+  async solveProblem(@Body() payload: LinearProgrammingDto) {
+    if (payload.method === 'graphic' && payload.variables === 2) {
+      try {
+        // Enviar petición al motor matemático en Python
+        const response = await axios.post('http://localhost:8000/graphic', payload);
+        return response.data;
+      } catch (error) {
+        throw new HttpException(
+          error.response?.data?.detail || 'Error al comunicarse con el motor matemático en Python',
+          HttpStatus.INTERNAL_SERVER_ERROR
+        );
+      }
+    }
+
+    // Retorno mock para Simplex y Dos Fases (Tarea 4 futura)
     return {
       status: 'optimal',
       zValue: 42.5,
       solution: { x1: 10, x2: 5 },
-      message: 'Integración exitosa. Los datos fueron recibidos y validados por el Gateway.',
+      message: 'Método no gráfico simulado.',
       receivedPayload: payload
     };
   }
