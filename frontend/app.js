@@ -139,16 +139,66 @@ document.addEventListener('DOMContentLoaded', () => {
             renderSimplexTableMock(data);
         } else {
             // Renderizar Gráfico
-            resultsContent.innerHTML = `
-                <div style="text-align: center; padding: 2rem;">
-                    <p style="color: var(--text-secondary); margin-bottom: 1rem;">Gráfica del Modelo</p>
-                    <div style="width: 100%; height: 300px; background: rgba(0,0,0,0.2); border: 1px dashed var(--border-glass); display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md);">
-                        <span style="color: var(--text-secondary);">[Área de renderizado de Chart.js / D3.js]</span>
+            let html = `<div style="text-align: center; padding: 0.75rem;">`;
+            
+            // Badge de tipo de solución (viene clasificado del backend)
+            const statusLabel = data.solutionType || data.status || 'Desconocido';
+            const badgeClass = data.status === 'optimal' ? 'optimal' 
+                             : data.status === 'unbounded' ? 'infeasible' 
+                             : 'infeasible';
+            html += `<span class="solution-badge ${badgeClass}"><span class="badge-dot"></span>${statusLabel}</span>`;
+
+            if (data.status === 'optimal' && data.graphicBase64) {
+                html += `
+                    <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem; font-size: 1.1rem;">Z = ${data.zValue}</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.85rem;">x₁ = ${data.solution.x1}, x₂ = ${data.solution.x2}</p>
+                    <div style="background: rgba(0,0,0,0.3); padding: 0.75rem; border-radius: var(--radius-md); display: inline-block; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
+                        <img src="data:image/png;base64,${data.graphicBase64}" alt="Gráfica del Modelo" style="max-width: 100%; height: auto; border-radius: 6px;">
                     </div>
-                    <pre style="margin-top: 1rem; text-align: left;">${JSON.stringify(data, null, 2)}</pre>
-                </div>
-            `;
+                `;
+                
+                // Mostrar vértices
+                if (data.vertices && data.vertices.length > 0) {
+                    html += `<div style="margin-top: 1.25rem; text-align: left;">
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem; font-size: 0.9rem;">Vértices Evaluados</h4>
+                        <div class="table-responsive">
+                            <table style="width: 100%; max-width: 400px; margin: 0 auto; font-size: 0.85rem;">
+                                <thead>
+                                    <tr><th>x₁</th><th>x₂</th><th>Z</th></tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    data.vertices.forEach(v => {
+                        const isOptimal = (v.x1 === data.solution.x1 && v.x2 === data.solution.x2 && v.z === data.zValue);
+                        html += `<tr style="${isOptimal ? 'background: rgba(16, 185, 129, 0.1); border-left: 3px solid var(--color-enter);' : ''}">
+                            <td>${round(v.x1)}</td>
+                            <td>${round(v.x2)}</td>
+                            <td style="${isOptimal ? 'font-weight: bold; color: var(--color-enter);' : ''}">${round(v.z)}</td>
+                        </tr>`;
+                    });
+                    html += `</tbody></table></div></div>`;
+                }
+            } else if (data.status === 'infeasible') {
+                html += `
+                    <h3 style="color: var(--color-leave); margin-bottom: 0.75rem; font-size: 1.1rem;">Problema Infactible</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem;">${data.message || 'No existe región factible que cumpla todas las restricciones.'}</p>
+                `;
+            } else if (data.status === 'unbounded') {
+                html += `
+                    <h3 style="color: var(--text-pivot); margin-bottom: 0.75rem; font-size: 1.1rem;">Solución No Acotada</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem;">${data.message || 'La función objetivo puede crecer (o decrecer) sin límite.'}</p>
+                `;
+            } else {
+                 html += `<pre style="margin-top: 0.75rem; text-align: left; font-size: 0.8rem;">${JSON.stringify(data, null, 2)}</pre>`;
+            }
+            
+            html += `</div>`;
+            resultsContent.innerHTML = html;
         }
+    }
+
+    function round(num) {
+        return Math.round(num * 1000) / 1000;
     }
 
     function renderSimplexTableMock(data) {

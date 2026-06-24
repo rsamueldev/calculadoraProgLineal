@@ -40,7 +40,7 @@ body {
     min-height: 100vh;
     display: flex;
     justify-content: center;
-    padding: 2rem 1rem;
+    padding: 1.5rem 1rem;
     
     /* Subtle background glow effect */
     background-image: 
@@ -51,20 +51,20 @@ body {
 
 .app-container {
     width: 100%;
-    max-width: 900px;
+    max-width: 720px;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1.5rem;
 }
 
 /* --- HEADER --- */
 .app-header {
     text-align: center;
-    margin-bottom: 1rem;
+    margin-bottom: 0.5rem;
 }
 
 .app-header h1 {
-    font-size: 2.5rem;
+    font-size: 1.8rem;
     font-weight: 700;
     margin-bottom: 0.5rem;
     background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
@@ -75,7 +75,7 @@ body {
 
 .subtitle {
     color: var(--text-secondary);
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     font-weight: 300;
 }
 
@@ -86,7 +86,7 @@ body {
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border-glass);
     border-radius: var(--radius-lg);
-    padding: 2rem;
+    padding: 1.25rem;
     box-shadow: var(--shadow-glass);
     transition: var(--transition);
 }
@@ -98,10 +98,10 @@ body {
 /* --- INPUT GRID --- */
 .config-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-    padding-bottom: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--border-glass);
 }
 
@@ -112,7 +112,7 @@ body {
 }
 
 label {
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -123,9 +123,9 @@ input[type="number"], select {
     background: rgba(15, 23, 42, 0.5);
     border: 1px solid var(--border-glass);
     color: var(--text-primary);
-    padding: 0.75rem 1rem;
+    padding: 0.55rem 0.75rem;
     border-radius: var(--radius-md);
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-family: inherit;
     outline: none;
     transition: var(--transition);
@@ -150,12 +150,12 @@ select {
 .model-definition {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1.25rem;
     margin-bottom: 2rem;
 }
 
 h2 {
-    font-size: 1.2rem;
+    font-size: 1rem;
     font-weight: 600;
     margin-bottom: 1rem;
     color: var(--text-primary);
@@ -182,7 +182,7 @@ h2::before {
 }
 
 .var-input {
-    width: 90px;
+    width: 75px;
     text-align: center;
 }
 
@@ -197,9 +197,9 @@ span {
     background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
     color: white;
     border: none;
-    padding: 1rem 1.5rem;
+    padding: 0.75rem 1.25rem;
     border-radius: var(--radius-md);
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
     display: flex;
@@ -327,7 +327,7 @@ table {
 }
 
 th, td {
-    padding: 1rem;
+    padding: 0.6rem 0.75rem;
     border: 1px solid var(--tbl-border);
 }
 
@@ -397,4 +397,43 @@ pre {
         opacity: 1; 
         transform: translateY(0); 
     }
+}
+
+/* --- SOLUTION TYPE BADGE --- */
+.solution-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+}
+
+.solution-badge.optimal {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--color-enter);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.solution-badge.infeasible {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--color-leave);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.solution-badge .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulseDot 2s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
 }
