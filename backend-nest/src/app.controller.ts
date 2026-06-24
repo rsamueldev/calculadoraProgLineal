@@ -25,14 +25,24 @@ export class AppController {
           HttpStatus.INTERNAL_SERVER_ERROR
         );
       }
+    } else if (payload.method === 'simplex') {
+      try {
+        const response = await axios.post('http://localhost:8000/simplex', payload);
+        return response.data;
+      } catch (error) {
+        throw new HttpException(
+          error.response?.data?.detail || 'Error al comunicarse con el motor matemático en Python (Simplex)',
+          HttpStatus.INTERNAL_SERVER_ERROR
+        );
+      }
     }
 
-    // Retorno mock para Simplex y Dos Fases (Tarea 4 futura)
+    // Retorno mock para Dos Fases (Tarea 5 futura)
     return {
       status: 'optimal',
-      zValue: 42.5,
-      solution: { x1: 10, x2: 5 },
-      message: 'Método no gráfico simulado.',
+      zValue: 0,
+      solution: {},
+      message: 'Método no implementado aún.',
       receivedPayload: payload
     };
   }

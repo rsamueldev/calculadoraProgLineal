@@ -10,6 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const loadingState = document.getElementById('loading-state');
     const resultsSection = document.getElementById('results-section');
     const resultsContent = document.getElementById('results-content');
+    
+    const btnViewTable = document.getElementById('btn-view-table');
+    const btnViewSummary = document.getElementById('btn-view-summary');
+    const resultsTitle = document.getElementById('results-title');
 
     function renderInputs() {
         const numVars = parseInt(numVariablesInput.value) || 2;
@@ -131,14 +135,81 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    let currentSimplexIteration = 0;
+    let simplexData = [];
+    let currentData = null;
+    let currentMethod = null;
+
+    if(btnViewTable && btnViewSummary) {
+        btnViewTable.addEventListener('click', () => {
+            if(btnViewTable.classList.contains('active')) return;
+            btnViewTable.classList.add('active');
+            btnViewSummary.classList.remove('active');
+            if(resultsTitle) resultsTitle.innerText = "Visualización";
+            if(currentData) {
+                if(currentMethod === 'simplex' || currentMethod === 'two_phases') {
+                    renderSimplexTable();
+                } else {
+                    renderGraphicView(currentData);
+                }
+            }
+        });
+
+        btnViewSummary.addEventListener('click', () => {
+            if(btnViewSummary.classList.contains('active')) return;
+            btnViewSummary.classList.add('active');
+            btnViewTable.classList.remove('active');
+            if(resultsTitle) resultsTitle.innerText = "Resultados";
+            if(currentData) {
+                renderSummary(currentData);
+            }
+        });
+    }
+
     function renderResults(data, method) {
         resultsContent.innerHTML = ''; // Limpiar resultados anteriores
+        currentData = data;
+        currentMethod = method;
         
+        if(btnViewTable) btnViewTable.style.display = 'inline-flex';
+        if(btnViewSummary) btnViewSummary.style.display = 'inline-flex';
+        
+        if (data.status === 'unbounded') {
+            let html = `<div style="text-align: center; padding: 0.75rem;">`;
+            html += `<span class="solution-badge infeasible"><span class="badge-dot"></span>Solución No Acotada</span>`;
+            html += `<h3 style="color: var(--text-pivot); margin-bottom: 0.75rem; font-size: 1.1rem;">Solución No Acotada</h3>`;
+            html += `<p style="color: var(--text-secondary); font-size: 0.85rem;">${data.message}</p>`;
+            html += `</div>`;
+            resultsContent.innerHTML = html;
+            return;
+        } else if (data.status === 'infeasible') {
+            let html = `<div style="text-align: center; padding: 0.75rem;">`;
+            html += `<span class="solution-badge infeasible"><span class="badge-dot"></span>Infactible</span>`;
+            html += `<h3 style="color: var(--color-leave); margin-bottom: 0.75rem; font-size: 1.1rem;">Problema Infactible</h3>`;
+            html += `<p style="color: var(--text-secondary); font-size: 0.85rem;">${data.message || 'No existe región factible que cumpla todas las restricciones.'}</p>`;
+            html += `</div>`;
+            resultsContent.innerHTML = html;
+            return;
+        }
+
         if (method === 'simplex' || method === 'two_phases') {
-            // Renderizar tabla Simplex mockeada para la demostración visual premium
-            renderSimplexTableMock(data);
+            simplexData = data.iterations || [];
+            currentSimplexIteration = 0;
+        }
+
+        // Render depending on which tab is active
+        if(btnViewSummary && btnViewSummary.classList.contains('active')) {
+            renderSummary(currentData);
         } else {
-            // Renderizar Gráfico
+            if (method === 'simplex' || method === 'two_phases') {
+                renderSimplexTable();
+            } else {
+                renderGraphicView(currentData);
+            }
+        }
+    }
+
+    function renderGraphicView(data) {
             let html = `<div style="text-align: center; padding: 0.75rem;">`;
             
             // Badge de tipo de solución (viene clasificado del backend)
@@ -178,104 +249,157 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                     html += `</tbody></table></div></div>`;
                 }
-            } else if (data.status === 'infeasible') {
-                html += `
-                    <h3 style="color: var(--color-leave); margin-bottom: 0.75rem; font-size: 1.1rem;">Problema Infactible</h3>
-                    <p style="color: var(--text-secondary); font-size: 0.85rem;">${data.message || 'No existe región factible que cumpla todas las restricciones.'}</p>
-                `;
-            } else if (data.status === 'unbounded') {
-                html += `
-                    <h3 style="color: var(--text-pivot); margin-bottom: 0.75rem; font-size: 1.1rem;">Solución No Acotada</h3>
-                    <p style="color: var(--text-secondary); font-size: 0.85rem;">${data.message || 'La función objetivo puede crecer (o decrecer) sin límite.'}</p>
-                `;
             } else {
                  html += `<pre style="margin-top: 0.75rem; text-align: left; font-size: 0.8rem;">${JSON.stringify(data, null, 2)}</pre>`;
             }
-            
             html += `</div>`;
             resultsContent.innerHTML = html;
-        }
     }
 
     function round(num) {
         return Math.round(num * 1000) / 1000;
     }
 
-    function renderSimplexTableMock(data) {
-        // Esta es una plantilla visual basada en la imagen de referencia para mostrar el potencial del diseño premium.
-        // En una implementación real, iteraría sobre data.iterations.
-        const mockHtml = `
+    function renderSummary(data) {
+        if (!data) return;
+        
+        let typeStr = data.solutionType || 'Única';
+        typeStr = typeStr.replace('Óptima ', '').replace('Óptima', '').trim();
+        if (typeStr === '(Simplex)' || typeStr === '') typeStr = 'Única';
+
+        const solutionVars = Object.entries(data.solution)
+            .map(([k,v]) => `${k}=${round(v)}`)
+            .join(', ');
+            
+        const isDegenerate = data.isDegenerate ? 'Sí' : 'No';
+        
+        const html = `
+            <div class="summary-card" style="background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); overflow: hidden;">
+                <table class="summary-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                    <tbody>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 1.25rem; color: var(--accent-primary); font-weight: 500; width: 40%;">Valor óptimo</td>
+                            <td style="padding: 1.25rem;">${round(data.zValue)}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 1.25rem; color: var(--accent-primary); font-weight: 500;">Variables</td>
+                            <td style="padding: 1.25rem;">${solutionVars}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 1.25rem; color: var(--accent-primary); font-weight: 500;">Tipo de solución</td>
+                            <td style="padding: 1.25rem;">${typeStr}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 1.25rem; color: var(--accent-primary); font-weight: 500;">Factibilidad</td>
+                            <td style="padding: 1.25rem;">Factible</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 1.25rem; color: var(--accent-primary); font-weight: 500;">Acotamiento</td>
+                            <td style="padding: 1.25rem;">Sí</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 1.25rem; color: var(--accent-primary); font-weight: 500;">Degeneración</td>
+                            <td style="padding: 1.25rem;">${isDegenerate}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        `;
+        resultsContent.innerHTML = html;
+    }
+
+    function renderSimplexTable() {
+        if (!simplexData || simplexData.length === 0) return;
+        
+        const it = simplexData[currentSimplexIteration];
+        const total = simplexData.length - 1;
+        
+        let headerText = currentSimplexIteration === 0 ? "Tabla Inicial" : "Iteración " + currentSimplexIteration;
+        if (currentSimplexIteration === total && it.entering === null) {
+            headerText = "Tabla Óptima";
+        }
+        
+        let infoHtml = "";
+        if (it.entering) {
+            infoHtml = ` | Entra: <strong class="text-enter" style="color: #10b981;">${it.entering}</strong> | Sale: <strong class="text-leave" style="color: #ef4444;">${it.leaving}</strong> | Pivote: <strong class="text-pivot" style="color: #facc15;">${it.pivot}</strong>`;
+        } else if (currentSimplexIteration === total) {
+            infoHtml = ` | <strong style="color: #10b981;">Solución Óptima Encontrada</strong>`;
+        }
+        
+        let theadHtml = "<tr><th>V.B.</th>";
+        it.headers.slice(1).forEach(h => {
+            let cls = "";
+            if (h === it.entering) cls = 'style="color: #10b981;"';
+            theadHtml += `<th ${cls}>${h}</th>`;
+        });
+        theadHtml += "</tr>";
+        
+        let tbodyHtml = "";
+        it.matrix.forEach((row, rIdx) => {
+            let trClass = "";
+            let basicVar = it.basic_vars[rIdx];
+            
+            if (rIdx === it.leaving_row_idx && rIdx !== 0) {
+                trClass = 'class="row-leave" style="background: rgba(239, 68, 68, 0.1);"';
+            }
+            
+            let rowHtml = `<tr ${trClass}>`;
+            
+            // Basic var col
+            let bvStyle = "";
+            if (basicVar === it.leaving) bvStyle = 'style="color: #ef4444;"';
+            else if (basicVar === 'Z') bvStyle = 'style="color: #3b82f6; font-weight: bold;"';
+            rowHtml += `<td ${bvStyle}>${basicVar}</td>`;
+            
+            row.slice(1).forEach((cell, cIdx) => {
+                let actualColIdx = cIdx + 1;
+                let cellClass = "";
+                let cellStyle = "";
+                
+                if (actualColIdx === it.entering_col_idx) {
+                    if (rIdx === it.leaving_row_idx) {
+                        cellClass = 'class="cell-pivot"';
+                        cellStyle = 'style="background: rgba(250, 204, 21, 0.2); color: #facc15; font-weight: bold;"';
+                    } else {
+                        cellClass = 'class="col-enter"';
+                        cellStyle = 'style="background: rgba(16, 185, 129, 0.1);"';
+                    }
+                }
+                
+                rowHtml += `<td ${cellClass} ${cellStyle}>${cell}</td>`;
+            });
+            
+            rowHtml += "</tr>";
+            tbodyHtml += rowHtml;
+        });
+        
+        const html = `
             <div class="iteration-card">
-                <div class="iteration-header">
-                    <span>> <strong>Iteración 3:</strong></span>
-                    <span>Entra: <span class="text-enter">x2</span></span>
-                    <span>Sale: <span class="text-leave">s2</span></span>
-                    <span>Pivote: <span class="text-pivot">4/3</span></span>
+                <div class="iteration-header" style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px 8px 0 0; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 0;">
+                    <span style="font-size: 1.1rem;">> <strong>${headerText}:</strong>${infoHtml}</span>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive" style="margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0;">
                     <table>
-                        <thead>
-                            <tr>
-                                <th>V.B.</th>
-                                <th>x1</th>
-                                <th>x2</th>
-                                <th>s1</th>
-                                <th>s2</th>
-                                <th>s3</th>
-                                <th>s4</th>
-                                <th>Sol</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Z</td>
-                                <td>0</td>
-                                <td>-2/3</td>
-                                <td>5/6</td>
-                                <td>0</td>
-                                <td>0</td>
-                                <td>0</td>
-                                <td>20</td>
-                            </tr>
-                            <tr>
-                                <td>x1</td>
-                                <td>1</td>
-                                <td>2/3</td>
-                                <td>1/6</td>
-                                <td>0</td>
-                                <td>0</td>
-                                <td>0</td>
-                                <td>4</td>
-                            </tr>
-                            <tr class="row-leave">
-                                <td>s2</td>
-                                <td>0</td>
-                                <td class="cell-pivot">4/3</td>
-                                <td>-1/6</td>
-                                <td>1</td>
-                                <td>0</td>
-                                <td>0</td>
-                                <td>2</td>
-                            </tr>
-                            <tr>
-                                <td>s3</td>
-                                <td>0</td>
-                                <td class="col-enter">5/3</td>
-                                <td>1/6</td>
-                                <td>0</td>
-                                <td>1</td>
-                                <td>0</td>
-                                <td>5</td>
-                            </tr>
-                        </tbody>
+                        <thead>${theadHtml}</thead>
+                        <tbody>${tbodyHtml}</tbody>
                     </table>
                 </div>
-                <div style="padding: 1rem; text-align: center; color: var(--text-secondary);">
-                    <p style="font-size: 0.85rem; margin-bottom: 0.5rem;">Resultado real devuelto por el backend:</p>
-                    <pre style="text-align: left;">${JSON.stringify(data, null, 2)}</pre>
+                <div class="pagination-controls" style="display: flex; justify-content: center; align-items: center; gap: 1.5rem; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 8px; margin-top: 1rem;">
+                    <button id="btn-first" class="icon-btn" ${currentSimplexIteration === 0 ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''}>|&lt;&lt;</button>
+                    <button id="btn-prev" class="icon-btn" ${currentSimplexIteration === 0 ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''}>&lt;</button>
+                    <span id="page-indicator" style="font-weight: bold; color: var(--accent-primary);">${currentSimplexIteration} / ${total}</span>
+                    <button id="btn-next" class="icon-btn" ${currentSimplexIteration === total ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''}>&gt;</button>
+                    <button id="btn-last" class="icon-btn" ${currentSimplexIteration === total ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''}>&gt;&gt;|</button>
                 </div>
             </div>
         `;
-        resultsContent.innerHTML = mockHtml;
+        
+        resultsContent.innerHTML = html;
+        
+        // Attach event listeners
+        document.getElementById('btn-first').addEventListener('click', () => { currentSimplexIteration = 0; renderSimplexTable(); });
+        document.getElementById('btn-prev').addEventListener('click', () => { if (currentSimplexIteration > 0) currentSimplexIteration--; renderSimplexTable(); });
+        document.getElementById('btn-next').addEventListener('click', () => { if (currentSimplexIteration < total) currentSimplexIteration++; renderSimplexTable(); });
+        document.getElementById('btn-last').addEventListener('click', () => { currentSimplexIteration = total; renderSimplexTable(); });
     }
 });
