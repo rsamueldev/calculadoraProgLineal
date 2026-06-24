@@ -35,15 +35,16 @@ export class AppController {
           HttpStatus.INTERNAL_SERVER_ERROR
         );
       }
+    } else if (payload.method === 'two_phases') {
+      try {
+        const response = await axios.post('http://localhost:8000/two_phases', payload);
+        return response.data;
+      } catch (error) {
+        throw new HttpException(
+          error.response?.data?.detail || 'Error al comunicarse con el motor matemático en Python (Dos Fases)',
+          HttpStatus.INTERNAL_SERVER_ERROR
+        );
+      }
     }
-
-    // Retorno mock para Dos Fases (Tarea 5 futura)
-    return {
-      status: 'optimal',
-      zValue: 0,
-      solution: {},
-      message: 'Método no implementado aún.',
-      receivedPayload: payload
-    };
   }
 }

@@ -314,10 +314,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const it = simplexData[currentSimplexIteration];
         const total = simplexData.length - 1;
         
+        let phaseStr = it.phase ? `[Fase ${it.phase}] ` : '';
         let headerText = currentSimplexIteration === 0 ? "Tabla Inicial" : "Iteración " + currentSimplexIteration;
         if (currentSimplexIteration === total && it.entering === null) {
             headerText = "Tabla Óptima";
         }
+        headerText = phaseStr + headerText;
         
         let infoHtml = "";
         if (it.entering) {
